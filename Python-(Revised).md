@@ -28,7 +28,7 @@ sudo pip3.6 install mpi4py
 ```
 6. Make sure you currently have no MPICH libraries installed on your system.  Then download the latest release of the MPICH library from [source](https://www.mpich.org/downloads/).  I will be using ``mpich-3.2 (stable release)`` to build the Python interface for CTF.
 
-7. Install the MPICH library
+7. Install the MPICH library (below done with -j4 for four threads)
 ```
 tar xzf mpich-3.2.tar.gz
 cd mpich-3.2
