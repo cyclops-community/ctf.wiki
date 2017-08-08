@@ -1,4 +1,4 @@
-## Build instructions for Python interface for CTF:
+## Build Instructions for Python interface for CTF:
 
 1. First get CTF and obtain the branch
 ```
@@ -16,18 +16,27 @@ make ctflibso -j4
 ```
 we now have a shared library for CTF ``lib_shared/libctf.so``.
 
-4. Create a virtualenv and activate it.  Then run the following commands to install Cython and numpy in your virtualenv:
+4. Create a virtualenv and activate it.  Then install Cython and numpy in your virtualenv
 ```
 pip3.6 install Cython
 pip3.6 install numpy
 ```
-Also, if you don't already have mpi4py installed and set up, do so with the following commands:
+5. If you don't already have mpi4py installed and set up, do so now
 ```
 sudo ldconfig
 sudo pip3.6 install mpi4py
 ```
+6. Make sure you currently have no MPICH libraries installed on your system.  Then download the latest release of the MPICH library from [source](https://www.mpich.org/downloads/).  I will be using ``mpich-3.2 (stable release)`` to build the Python interface for CTF.
 
-5. Now the tricky part, we need to configure ``setup_wrapper.py`` appropriately to build the cython front-end.  I will configure it below for my virtualenv running Python 3.6.1, with MPI built with g++ (gcc version 5.4.0).  A BLAS library needs to be installed for this step (on Ubuntu, ``apt install libblas-dev``).  The default configuration currently has lines using clang++.  I use the following, which differs from the current (Jul 28, 2017) default in at least 4 ways.
+7. Install the MPICH library
+```
+tar xzf mpich-3.2.tar.gz
+cd mpich-3.2
+./configure
+make -j4
+sudo make install
+```
+8. Now the tricky part, we need to configure ``setup_wrapper.py`` appropriately to build the cython front-end.  I will configure it below for my virtualenv running Python 3.6.1, with MPI built with g++ (gcc version 5.4.0).  A BLAS library needs to be installed for this step (on Ubuntu, ``apt install libblas-dev``).  The default configuration currently has lines using clang++.  I use the following, which differs from the current (Jul 28, 2017) default in at least 4 ways.
 ```
 from distutils.core import setup
 from Cython.Build import cythonize
@@ -47,13 +56,15 @@ ext_module = Extension(
 
 setup(ext_modules = cythonize(ext_module))
 ```
-After this is setup appropriately, we should be able to build the python interface, producing a python CTF library, via
+After this is setup appropriately, we should be able to build the Python interface, producing a Python CTF library, via
 ```
 make pylib
 ```
 There should now be ``lib_py/ctf.so``.
 
-6. (This step is yet to be verified.)  We should now also be able to build and run some CTF python library tests 
+9. If the Python CTF library has been built correctly, all the tests should pass when ``make test`` and ``make test2`` are run.
+
+10. (This step is yet to be verified.)  We should now also be able to build and run some CTF python library tests 
 ```
 make test_einsum
 make test_python
