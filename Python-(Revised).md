@@ -21,7 +21,7 @@ we now have a shared library for CTF ``lib_shared/libctf.so``.
 pip3.6 install Cython
 pip3.6 install numpy
 ```
-5. If you don't already have mpi4py installed and set up, do so now
+5. (Not necessary?)  If you don't already have mpi4py installed and set up, do so now
 ```
 sudo ldconfig
 sudo pip3.6 install mpi4py
