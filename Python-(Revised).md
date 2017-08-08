@@ -64,9 +64,7 @@ There should now be ``lib_py/ctf.so``.
 
 9. If the Python CTF library has been built correctly, all the tests should pass when ``make test`` and ``make test2`` are run.
 
-10. **IMPORTANT: THIS STEP DOES NOT CURRENTLY WORK (LAST TESTED ON AUG 7, 2017).**
-
-We should now also be able to build and run some CTF python library tests 
+10. (This step is yet to be verified).  We should now also be able to build and run some CTF python library tests 
 ```
 make test_einsum
 make test_python
