@@ -31,7 +31,7 @@ cd mpich-3.2
 make -j4
 sudo make install
 ```
-7. Now the tricky part, we need to configure ``setup_wrapper.py`` appropriately to build the cython front-end.  I will configure it below for my virtualenv running Python 3.6.1, with MPI built with g++ (gcc version 5.4.0).  A BLAS library needs to be installed for this step (on Ubuntu, ``sudo apt install libblas-dev``).  The default configuration currently has lines using clang++.  I use the following, which differs from the current (Jul 28, 2017) default in at least 4 ways.
+7. Now the tricky part, we need to configure ``setup_wrapper.py`` appropriately to build the cython front-end.  I will configure it below for my virtualenv running Python 3.6.1, with MPI built with g++ (gcc version 5.4.0).  A BLAS library needs to be installed for this step (on Ubuntu, ``sudo apt install libblas-dev``).  The default configuration currently has lines using clang++.  I use the following, which differs from the current (Jul 28, 2017) default in at least 3 ways.
 ```
 from distutils.core import setup
 from Cython.Build import cythonize
@@ -43,7 +43,7 @@ ext_module = Extension(
     "ctf",
     ["src_python/ctf.pyx"],
     language="c++",
-    libraries=["ctf", "ctf_ext", "blas", "mpi"],
+    libraries=["ctf", "ctf_ext", "blas", "mpicxx"],
     extra_compile_args=["-std=c++11"],
     extra_link_args=["-std=c++11"],
     include_dirs=[numpy.get_include()],
