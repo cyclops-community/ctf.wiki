@@ -21,14 +21,9 @@ we now have a shared library for CTF ``lib_shared/libctf.so``.
 pip3.6 install Cython
 pip3.6 install numpy
 ```
-5. (Not necessary?)  If you don't already have mpi4py installed and set up, do so now
-```
-sudo ldconfig
-sudo pip3.6 install mpi4py
-```
-6. Make sure you currently have no MPICH libraries installed on your system.  Then download the latest release of the MPICH library from [source](https://www.mpich.org/downloads/).  I will be using ``mpich-3.2 (stable release)`` to build the Python interface for CTF.
+5. Make sure you currently have no MPICH libraries installed on your system.  Then download the latest release of the MPICH library from [source](https://www.mpich.org/downloads/).  I will be using ``mpich-3.2 (stable release)`` to build the Python interface for CTF.
 
-7. Install the MPICH library (below done with -j4 for four threads)
+6. Install the MPICH library (below done with -j4 for four threads)
 ```
 tar xzf mpich-3.2.tar.gz
 cd mpich-3.2
@@ -36,7 +31,7 @@ cd mpich-3.2
 make -j4
 sudo make install
 ```
-8. Now the tricky part, we need to configure ``setup_wrapper.py`` appropriately to build the cython front-end.  I will configure it below for my virtualenv running Python 3.6.1, with MPI built with g++ (gcc version 5.4.0).  A BLAS library needs to be installed for this step (on Ubuntu, ``sudo apt install libblas-dev``).  The default configuration currently has lines using clang++.  I use the following, which differs from the current (Jul 28, 2017) default in at least 4 ways.
+7. Now the tricky part, we need to configure ``setup_wrapper.py`` appropriately to build the cython front-end.  I will configure it below for my virtualenv running Python 3.6.1, with MPI built with g++ (gcc version 5.4.0).  A BLAS library needs to be installed for this step (on Ubuntu, ``sudo apt install libblas-dev``).  The default configuration currently has lines using clang++.  I use the following, which differs from the current (Jul 28, 2017) default in at least 4 ways.
 ```
 from distutils.core import setup
 from Cython.Build import cythonize
@@ -62,14 +57,14 @@ make pylib
 ```
 There should now be ``lib_py/ctf.so``.
 
-9. If the Python CTF library has been built correctly, all the tests should pass when ``make test`` and ``make test2`` are run.
+8. If the Python CTF library has been built correctly, all the tests should pass when ``make test`` and ``make test2`` are run.
 
-10. (This step is yet to be verified).  We should now also be able to build and run some CTF python library tests 
+9. We should now also be able to build and run some CTF python library tests 
 ```
 make test_einsum
 make test_python
 make test_new
-make test_base
+make test_base  // This test currently produces some errors.
 ```
 and a test ```make test_live``` which launches ipython with numpy imported as np and ctf imported.
 To use the Python CTF library, it should be instructive to look at how these tests work, ``Makefile:105`` shows
