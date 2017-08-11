@@ -31,7 +31,13 @@ cd mpich-3.2
 make -j4
 sudo make install
 ```
-7. Now the tricky part, we need to configure ``setup_wrapper.py`` appropriately to build the cython front-end.  I will configure it below for my virtualenv running Python 3.6.1, with MPI built with g++ (gcc version 5.4.0).  A BLAS library needs to be installed for this step (on Ubuntu, ``sudo apt install libblas-dev``).  The default configuration currently has lines using clang++.  I use the following, which differs from the current (Jul 28, 2017) default in at least 3 ways.
+7. If you are using a Unix or Unix-like system (e.g. Linux), configure the environment variable ``LD_LIBRARY_PATH`` on your system.  ``LD_LIBRARY_PATH`` should include the directory where all your MPICH libraries (e.g. ``libmpi.so.12``) are installed.  On my system running Ubuntu 16.04 LTS, this directory is ``/usr/local/lib``.
+
+To configure ``LD_LIBRARY_PATH``, you can start up a Bash shell, open up the ``.bashrc`` script, and add the following command to the script.  Note that the directory where your MPICH libraries are installed should replace ``/usr/local/lib`` in the command.
+```
+export LD_LIBRARY_PATH=/usr/local/lib
+```
+8. Now the tricky part, we need to configure ``setup_wrapper.py`` appropriately to build the cython front-end.  I will configure it below for my virtualenv running Python 3.6.1, with MPI built with g++ (gcc version 5.4.0).  A BLAS library needs to be installed for this step (on Ubuntu, ``sudo apt install libblas-dev``).  The default configuration currently has lines using clang++.  I use the following, which differs from the current (Jul 28, 2017) default in at least 3 ways.
 ```
 from distutils.core import setup
 from Cython.Build import cythonize
@@ -57,9 +63,9 @@ make pylib
 ```
 There should now be ``lib_py/ctf.so``.
 
-8. If the Python CTF library has been built correctly, all the tests should pass when ``make test`` and ``make test2`` are run.
+9. If the Python CTF library has been built correctly, all the tests should pass when ``make test`` and ``make test2`` are run.
 
-9. We should now also be able to build and run some CTF Python library tests 
+10. We should now also be able to build and run some CTF Python library tests 
 ```
 make test_einsum
 make test_python
