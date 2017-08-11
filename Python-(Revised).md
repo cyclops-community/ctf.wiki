@@ -20,6 +20,7 @@ we now have a shared library for CTF ``lib_shared/libctf.so``.
 ```
 virtualenv my_work
 source my_work/bin/activate
+
 pip3.6 install Cython
 pip3.6 install numpy
 ```
@@ -29,6 +30,7 @@ pip3.6 install numpy
 ```
 tar xzf mpich-3.2.tar.gz
 cd mpich-3.2
+
 ./configure
 make -j4
 sudo make install
