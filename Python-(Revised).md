@@ -18,6 +18,8 @@ we now have a shared library for CTF ``lib_shared/libctf.so``.
 
 4. Create a virtualenv and activate it.  Then install Cython and numpy in your virtualenv
 ```
+virtualenv my_work
+source my_work/bin/activate
 pip3.6 install Cython
 pip3.6 install numpy
 ```
