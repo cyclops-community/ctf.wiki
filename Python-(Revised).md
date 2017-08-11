@@ -33,7 +33,7 @@ sudo make install
 ```
 7. If you are using a Unix or Unix-like system (e.g. Linux), configure the environment variable ``LD_LIBRARY_PATH`` on your system.  ``LD_LIBRARY_PATH`` should include the directory where all your MPICH libraries (e.g. ``libmpi.so.12``) are installed.  On my system running Ubuntu 16.04 LTS, this directory is ``/usr/local/lib``.
 
-To configure ``LD_LIBRARY_PATH``, you can start up a Bash shell, open up the ``.bashrc`` script, and add the following command to the script.  Note that, if appropriate, the directory where your MPICH libraries are installed should replace ``/usr/local/lib`` in the command.
+To configure ``LD_LIBRARY_PATH``, you can start up a Bash shell, open up the ``.bashrc`` script, and add the following command to the script.  Note that the directory where your MPICH libraries are installed should replace ``/usr/local/lib`` in the command.
 ```
 export LD_LIBRARY_PATH=/usr/local/lib
 ```
