@@ -138,7 +138,7 @@ All library paths and libraries can be provided to the configure files, for exam
 
 ## Configuring BLAS, LAPACK, and ScaLAPACK libraries
 
-The functionality provided by and performance of Cyclops depends on whether and which of these libraries are provided. MKL routines are used for sparse matrix multiplication, which yield significantly higher performance than the reference kernels. ScaLAPACK functionality enables routines such as QR and SVD to be executed on `CTF::Matrix<float>,CTF::Matrix<double>,CTF::Matrix< std::complex<float> >, CTF::Matrix< std::complex<double> >``. The presence of necessary symbols is tested when `configure` is ececuted (creating flags like `-DUSE_MKL` and `-DUSE_SCALAPACK` in `config.mk`). ScaLAPACK can be downloaded and built (via `cmake`) automatically via 
+The functionality provided by and performance of Cyclops depends on whether and which of these libraries are provided. MKL routines are used for sparse matrix multiplication, which yield significantly higher performance than the reference kernels. ScaLAPACK functionality enables routines such as QR and SVD to be executed on `CTF::Matrix<float>`, `CTF::Matrix<double>`, `CTF::Matrix< std::complex<float> >`, `CTF::Matrix< std::complex<double> >`. The presence of necessary symbols is tested when `configure` is executed (creating flags like `-DUSE_MKL` and `-DUSE_SCALAPACK` in `config.mk`). ScaLAPACK can be downloaded and built (via `cmake`) automatically via 
 ```
 ./configure --build-scalapack
 ```
