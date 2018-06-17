@@ -164,6 +164,7 @@ The Python library may be tested by running
 make python_test #run a sequence of test suite sequentially
 make python_testN #run the tests with N mpi processes via mpirun python
 mpirun python ./test/python/<...>.py #run test <...> manually
+make test_live #launch ipython with numpy and ctf pre-imported
 ```
 
 # Tuning and Benchmarking
