@@ -177,3 +177,16 @@ The actual execution time of the model_trainer may differ substantially (be smal
 
 Some benchmarks are provided as part of the Cyclops source distribution in `bench/` (some examples also include benchmarks). In particular, the `bench_contraction` target/executable can be used to benchmark an arbitrary sparse/dense/mixed tensor contraction. 
 
+# Example Configurations
+
+## C++ Build with Intel with MKL ScaLAPACK+OpenMP on Stampede-2
+
+The following configuration makes sense for the Stampede cluster with Intel 17.0.4, 
+```
+module list
+  1) intel/17.0.4   2) impi/17.0.3   3) git/2.9.0   4) autotools/1.1   5) python/2.7.13   6) xalt/2.0.7   7) TACC
+```
+for a static-only C++ build that uses MKL with both threads (usually `-mkl=parallel`) and ScaLAPACK (usually `-mkl=cluster`), which can be tricky to combine,
+```
+./configure --no-dynamic LIB_PATH="-L$MKLROOT/lib/intel64/" LIBS="-lmkl_scalapack_lp64 -Wl,--start-group -lmkl_intel_lp64 -lmkl_intel_thread -lmkl_core -lmkl_blacs_intelmpi_lp64  -Wl,--end-group -lpthread -lm"
+```
