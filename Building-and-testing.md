@@ -186,11 +186,11 @@ The following configuration makes sense for the Stampede cluster with Intel 17.0
 module list
   1) intel/17.0.4   2) impi/17.0.3   3) git/2.9.0   4) autotools/1.1   5) python/2.7.13   6) xalt/2.0.7   7) TACC
 ```
-for a static-only C++ build that uses MKL with both threads (usually `-mkl=parallel`) and ScaLAPACK (usually `-mkl=cluster`), which can be tricky to combine,
+For a static-only C++ build that uses MKL with both threads (usually `-mkl=parallel`) and ScaLAPACK (usually `-mkl=cluster`), which can be tricky to combine,
 ```
 ./configure --no-dynamic LIB_PATH="-L$MKLROOT/lib/intel64/" LIBS="-lmkl_scalapack_lp64 -Wl,--start-group -lmkl_intel_lp64 -lmkl_intel_thread -lmkl_core -lmkl_blacs_intelmpi_lp64  -Wl,--end-group -lpthread -lm"
 ```
-for a dynamic-only Python build of CTF that uses sequential MKL, can use the link-line recommended by MKL link-line advisor plus `-lmkl_rt` to avoid issues with incorrect linkage to static libs,
+For a dynamic-only Python build of CTF that uses sequential MKL, can use the link-line recommended by MKL link-line advisor plus `-lmkl_rt` to avoid issues with incorrect linkage to static libs. We also set `CXXFLAGS="-O3 -no-ipo"` to avoid an Intel internal error in compilation,
 ```
-./configure --no-static LD_LIB_PATH=-L/opt/intel/compilers_and_libraries_2017.4.196/linux/mkl/lib/intel64 LD_LIBS="-lmkl_rt -lmkl_scalapack_lp64 -lmkl_intel_lp64 -lmkl_intel_thread -lmkl_core -lmkl_blacs_intelmpi_lp64 -liomp5 -lpthread -lm -ldl"
+./configure --no-static LD_LIB_PATH=-L/opt/intel/compilers_and_libraries_2017.4.196/linux/mkl/lib/intel64 LD_LIBS="-lmkl_rt -lmkl_scalapack_lp64 -lmkl_intel_lp64 -lmkl_intel_thread -lmkl_core -lmkl_blacs_intelmpi_lp64 -liomp5 -lpthread -lm -ldl" CXXFLAGS="-O3 -no-ipo"
 ```
