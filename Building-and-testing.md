@@ -127,6 +127,11 @@ ctf_objs                  mis2                      scalapack_tests
 
 The Cyclops library requires a BLAS library and an MPI library. For Python, Cython (typically available via pip) and numpy are necessary. Optionally, Cyclops can be build alongside LAPACK and ScaLAPACK, providing distributed matrix factorization functionality. Cyclops uses basic MPI routines and is compatible with most MPI libraries (MPICH/OpenMPI). For a static Cyclops build, static versions of these libraries are necessary, for a dynamic (Python) build, dynamic libraries are necessary.
 
+On an Apple machine, all necessary dependencies can be installed via brew
+```
+brew install gcc wget cmake openblas mpich2
+```
+
 All library paths and libraries can be provided to the configure files, for example static libraries like `/path/to/static_libraries/libmyfastblas.a` may be specified as follows,
 ```
 ./configure LIB_PATH="-L/path/to/static_libraries" LIBS="-lmyfastblas -lgfortran"
