@@ -199,3 +199,9 @@ For a dynamic-only Python build of CTF that uses sequential MKL, can use the lin
 ```
 ./configure --no-static LD_LIB_PATH=-L/opt/intel/compilers_and_libraries_2017.4.196/linux/mkl/lib/intel64 LD_LIBS="-lmkl_rt -lmkl_scalapack_lp64 -lmkl_intel_lp64 -lmkl_intel_thread -lmkl_core -lmkl_blacs_intelmpi_lp64 -liomp5 -lpthread -lm -ldl" CXXFLAGS="-O3 -no-ipo"
 ```
+## Manual linux dynamic library / Python build with MKL
+The use of `-lmkl_rt` for dynamic library linking seems to have some limitations. On a standard linux configuration, it may link to C++ as opposed to Fortran MKL libraries, which leads to errors in MKL routines for complex types. To fix this, the necessary Fortran MKL libraries need to be specified manually, which also entails other caveats. The following configure specification is valid for a typical linux system configratuon using MKL,
+```
+./configure --build-scalapack --build-hptt --no-static LD_LIB_PATH="-L/opt/intel/mkl/lib/intel64/ -Wl,-no-as-needed" LD_LIBS="-lmkl_gf_lp64 -lmkl_intel_thread -lmkl_core -lmkl_def -liomp5" LDFLAGS="-lpthread -lm -ldl -lgfortran"
+```
+after running configure in this way, run `make python` to build the python libs, and/or `make python_test2` to test them with a 2 process execution.
