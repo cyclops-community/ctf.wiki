@@ -89,11 +89,14 @@ The CTF C++ libraries and headers can be installed system-wide (to `/usr/local/`
 ```
 make install #may need superuser permissions (sudo)
 ```
+If using the default `/usr/local/` directory, to make the shared library visible (necessary for python usage of CTF without extra path specifications) you may need to add `/usr/local/lib` to `LD_LIBRARY_PATH` (to do this permanently on a standard linux system add `LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/local/lib` to your `~/.bashrc` file.
+
 The python library can be installed via pip using
 ```
 make python_install
 ```
-see the `Makefile` in the main directory for additional build targets, or if GNU make is well-configured, use auto-complete to view options via `make <TAB>`, which currently (June 2018) yields,
+
+See the `Makefile` in the main directory for additional build targets, or if GNU make is well-configured, use auto-complete to view options via `make <TAB>`, which currently (June 2018) yields,
 ```
 algebraic_multigrid       dft                       model_trainer             scalar
 all                       dft_3D                    multi_tsr_sym             scan
