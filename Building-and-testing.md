@@ -83,6 +83,8 @@ make python_test #run suite of Python tests using (locally built) Cyclops python
 ```
 Numereous sub-tests and examples can also be build via make, (typically for a file `examples/<some_example>.cxx`, one can build the code with `make <some_example>` and similarly for sub-tests). Locally build libraries are stored in the `lib`, `lib_shared`, and `lib_python` subdirectories of the build directory (which may be specified by running the configure script from the desired build directory folder or by specifying `./configure --build-dir=...`).
 
+For Apple/MAC-OS machines it may be necessary to set the `MACOSX_DEPLYMENT_TARGET` environment variable to build the python library, e.g. `export MACOSX_DEPLOYMENT_TARGET=10.8`.
+
 ## Installation
 
 The CTF C++ libraries and headers can be installed system-wide (to `/usr/local/` by default, change via `./configure --install-dir=...`), via 
