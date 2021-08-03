@@ -92,14 +92,108 @@ When data is queried via `read_local()`, padded elements are not exposed to the 
 
 ### Tensor Slicing
 
+It is possible to extract a subtensor (slice) of a Cyclops tensor to define a new Cyclops tensor.
+In C++, the `slice()` function most generally permits accumulation of a slice of one tensor into that of another.
+The slice can be specified by ranges (offsets and end-points) along each mode, or by specifying the positions of two end-points of the bounding box (one defined by the coordinates of the offsets and the other defined by the end-point coordinates).
+In Python, Cyclops tensor slices can be extracted in the same way as `numpy` array slices, as in the following example.
+```
+T[n/2:n,0:n/2] = V[-n/2:,::2] # t_{ij} = v_{n-i,2j}
+```
+The above example extracts every other column of the matrix `V`, which is done by the more general C++ `permute()` function.
+The `permute()` function extracts and reorders any subset of rows/columns of a matrix and more generally permutes and subsamples the index range alone each mode.
+For example, given arrays `r`, `p`, `q`. `permute()` can form a tensor `T` of size equal to or smaller than `V` as follows.
+```
+T[i,j,k] = V[r[i],p[j],q[k]]
+```
+
+
 ### Tensor Transposition and Addition
 
-At C++ level, operations on Cyclops tensors can be defined using the following general template.
-Suppose we start with a program
+Cyclops allows specification of tensor summation and transposition operations via syntax that follows the Einstein summation notation convention.
+In C++, tensor addition, transposition, summation, and reductions, can be specified via indexed syntax as follows.
+```
+T["ijkl"] += 2.*V["jilk"];   // t_{ijkl} = t_{ijkl} + 2 * v_{jikl}
+3.*T["ijkl"] += 2.*V["jil"]; // t_{ijkl} = 3. * t_{ijkl} + 2 * v_{jil}
+V["jil"] = T["ijkl"];        // v_{jil}  = sum_k t_{ijkl}
+V["iiij"] = M["ij"];         // v_{iiij} = m_{ij}
+double a = T["ijkl"];        // a = sum_{ijkl} t_{ijkl}
+```
+In Python, the same operations may be expressed in multiple ways:
+```
+3.*T.i("ijkl") << 2.*V.i("jil");
+T = 3.*T + 2.*ctf.einsum("jil->ijkl",V)
+```
+The output to `einsum` (which handles a slightly more general set of operations than `numpy.einsum`) may also be prespecified as in the following example for the same operation.
+```
+T = 3.*T
+ctf.einsum("jil->ijkl",V,out=T)
+```
 
 ### Tensor Contraction
 
+The Einstein notation syntax used for summation operations extends to contract of two or more tensors in the natural way.
+In C++, tensor contractions may be expressed as follows.
+```
+C["ij"] = A["ik"]*B["kj"];                         // matrix multiplication
+T["klij"] += U["iajb"]*V["akbl"];                  // tensor contraction
+T["ijk"] -= Z["abc"]*U["ai"]*V["bj"]*W["ck"];      // multi-tensor contraction
+M["ij"] += (A["ik"]*B["ik"] + 2.*C["ik"])*D["kj"]; // general expression
+```
+In Python, the `ctf.tensor.i(...)` or `ctf.einsum` syntax may be used to express these operations similarly.
+Contractions may also be performed via functions such as `dot` and `tensordot`, which follow `numpy` conventions.
+
+### Multi-Tensor Contraction
+
+When more than two tensors are contracted, given an Einstein summation or `einsum` specification of the contractions, Cyclops will perform a sequence of binary (two-tensor) contractions to compute the full expression.
+The order of contractions is defined by exhaustive search over a sliding window of a fixed constant (e.g., 8-10) tensors in the contraction expression.
+The time to execute each contraction is estimated at this point using a coarse model that takes int account tensor size and an estimate of total flops.
+Intermediate tensors will be defined is sparse if the contracted operands are sparse and the output is predicted to have sufficiently low density (estimates are computed under the assumption that nonzeros are distributed uniformly at random).
+
+Cyclops also supports specialized kernels for some multi-tensor contraction routines.
+The extent of this functionality is under active development.
+Current support includes the matricized tensor times Khatri-Rao product (MTTKRP) and tensor times tensor product (TTTP) routines, which perform
+```
+w_{ir} = sum_{j,k} t_{ijk}*u_{jr}*v_{kr};       # MTTKRP for order 3 tensor
+z_{ijk} = sum_{r} t_{ijk}*u_{ir}*v_{jr}*w_{kr}; # TTTP for order 3 tensor
+```
+These kernels, which arise in computing tensor decomposition in completion with the CP model, are much more efficient than binary contraction when the tensor `T` is sparse.
+
 ### Generalized Tensor Contraction
+
+At C++ level, Einstein summation operations may also be equipped with an arbitrary elementwise function, which enables parallelization of a general class of nested loop programs.
+Given function `f : dtype_A x dtype_B -> dtype_C` and associative function (reduce operation) `g : dtype_C x dtype_C -> dtype_C`, a nested loop with the following structure
+```
+for a
+  ...
+    for b
+      for u
+        ...
+          for v
+            for x
+              ...
+                for y
+                  C[a,...,b,u,...,v] = g(C[a,...,b,x,...,y], f(A[a,...,b,x,...,y],B[x,...,y,u,...,v))
+```
+Given definition of `g`, `f`, Cyclops can express this operation via the `Function` construct.
+```
+Tensor<dtype_A> A(...);
+Tensor<dtype_B> B(...);
+
+Monoid<dtype_C> mon_g(..., g, ...);
+Tensor<dtype_C> C(..., mon_g);
+Function<dtype_A,dtype_B,dtype_C> func_f(f);
+C["a...bu...v"] += func_f(A["a...bx...y"],B[x...yu...v"])
+```
+The `Transform` construct takes a step further by also accepting the output element of `C` by reference.
+Both `Function` and `Transform` may be executed with fewer tensor operands, e.g., as in the following rounding functions.
+```
+Vector<int> v(n);
+Vector<double> w(n);
+v["i"] = Function<double,int>([](double a){ return (int)a; } )(w["i"]);
+Transform<double,int>([](double a, int & b)){ b = (int)a; })(w["i"],v["i"]);
+```
+These constructs require passing statically-defined functions, and so are not available in the C++ Python interface.
+However, they are used by many of the implemented Python Cyclops library functions and new functions in similar style may be added upon request (see discussion of software hierarchy below).
 
 ## Tensor Object Software Hierarchy
 
@@ -114,4 +208,3 @@ The need to pre-instantiate and inability to use lambda functions implies that t
 If such missing auxiliary tensor functions (e.g., elementwise functions such as `abs()`, `conj()`) are needed and missing at Python-level, please create a request via GitHub issue.
 
 
-## Data Distribution
