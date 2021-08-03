@@ -1,0 +1,117 @@
+# Introduction to the Cyclops Tensor Object
+
+The tensor object is the main functionality provided by Cyclops at the C++ and Python levels.
+This wiki tutorial describes how Cyclops stores tensor data, introduces basic functionality provided by a tensor, and describes how these are exposed in the tensor interface. The description of C++ functionality provided here might be of interest also for Python interface users, as the more general form of the tensor object is used from within Python-level Cyclops library functions.
+
+## Tensor Specification
+
+A Cyclops tensor object is defined based on the following properties. Aside from the shape of the tensor, in simple cases, default parameters can be relied on for all of these specifications.
+
+* order/lens/shape: specifies the size of a tensor, in terms of the number of modes (indices) by `order` and their dimensions (ranges) by `lens`
+    * The C++ interface has Scalar/Vector/Matrix objects, which simplify specification of tensor size, the Python interface does not.
+* element datatype: specifies the element type of the tensor
+    * The C++ interface enables templated instantiation with any fixed-size type, given an associated MPI Datatype.
+    * The Python interface supports only boolean, int, as well as floating point (real and complex) types.
+* algebraic structure (monoid/group/ring/semiring): specifies the default additive and multiplicative operators for the tensor element datatype
+    * In C++, lambda functions are used to specify these, while the Python version supports only default operators.
+* sparsity: specifies whether a sparse or dense format should be used to store the tensor data
+    * Cyclops either maintains a fixed-size buffer for local tensor data (dense format) or uses a structurally sparse format, which stores data values (that may be zero) along with their coordinates
+* symmetry: specifies whether a symmetric-packed format should be used to store the tensor data
+    * In both C++ and Python, this is specified by an array of size equal to tensor order, whose ith element describes whether the ith mode is part of a symmetry group with the (i+1)th mode. `SY=2` (symmetric), `AS=1` (skew/anti-symmetric), and `SH=3` (symmetric hollow), and `NS=0` (nonsymmetric). The last element of the array describing the symmetry should be `NS`. For example, if a tensor `T` has symmetry `[SY,SY,NS,SH,NS]` only elements `T[i,j,k,l,m]` with `i<=j<=k` and `l<m` are stored.
+    * Symmetry results in (anti)symmetrization of contraction/summation operation of which this tensor is an output, e.g., `T["ij"] += A["ik"]*B["kj"]` becomes `T["ij"] += A["ik"]*B["kj"] + A["jk"]*B["ki"]` if `T` has symmetry `[SY,NS]` (and even if `A=B` numerically or by reference).
+    * Cyclops will store only unique entries of a symmetric tensor, which reduces static memory footprint and may reduce cost for some operations while increasing cost for others (e.g., when unpacking is required).
+* world/communicator: specifies the set of processors the tensor is distributed on (MPI communicator)
+* partition: specifies a mapping of a tensor onto some grid of processors
+    * For example, given a world with 60 processors, may define `[3,4,5]` processor grid, then specify up how up to 3 modes of the tensor should be distributed on this grid, e.g., `T[i,j,k,l]` will be owned by processor `[p_j,0,p_i]` (here, middle processor grid dimension is unmapped).
+    * Cyclops always distributed data across processors in a cyclic manner, so in the above example `p_j = j % 3`, `p_i = i % 5`
+    * Cyclops will pick a suitable processor grid mapping by default (unless the tensor is very small, it will be distributed over all processors), so the mapping should only be specified for manual performance optimization.
+* name/profile: assigns the tensor a name and toggles performance profiling
+    * This helps provide human-readable output regarding performance of operations involving a particular tensor, if Cyclops is build with `-DPROFILE` and `-DVERBOSE=1`.
+
+## Tensor Construction
+
+At Python-level, a Cyclops tensor can be initialized in a variety of ways. All MPI processes executing the program should invoke the constructors, as well as subsequent routines, in a bulk-synchronous manner.
+```
+import ctf
+U = ctf.tensor([5,7]) # dense zero matrix
+M = ctf.random.random((4,4)) # random dense tensor
+O = ctf.ones((4,3,5)) # tensor full of ones
+I = ctf.eye(9) # dense identity
+T = ctf.tensor([5,3,4], sp=True) # sparse tensor
+T.fill_sp_random(-1.,1.,.1) # 10% density
+S = ctf.speye(9) # sparse identity
+T = ctf.tensor([4,4,4], sym=[ctf.SYM.SY, ctf.SYM.SY, ctf.SYM.NS]) # symmetric tensor
+```
+For C++, constructors enable specifications of the aforementioned parameters as well as types and algebraic structures that are not available at Python level.
+```
+Vector<> v(8); # vector of doubles of dimension 8
+Matrix<float> M(4,4,SP|SY); # 4-by-4 matrix of floats in sparse and symmetric packed format
+Tensor< std::complex<float> > T(4,\{3,4,6,5\}); # 3-by-4-by-6-by-5 complex tensor
+Semiring<float> max_semiring(0.,  [](float a, float b){ return std::max(a,b); }, MPI_MAX,
+                             1.0, [](float a, float b){ return a*b; });
+Vector<float> T(n,max_semiring); # vector with elementwise addition defined by max operation and elementwise multiplication defined by the standard product
+Tensor<> T(4,\{m,m,n,n\},\{AS,NS,AS,NS\}); # order 4 tensor with two 2-index anti symmetries, t_{ijkl} = -t_{jikl} = -t_{ijlk} = t_{jilk}
+Partition processor_grid(3,\{3,4,5\});
+Tensor<> T(4,lens,"ijkl",processor_grid["jmi"]); # order 4 tensor distributed as described in example above
+```
+In the C++ interface, for operations such as summation and contraction of tensors, the output tensor needs to be defined before the operation.
+On the other hand, the Python interface functions often create the output tensor object (e.g., `ctf.einsum` does this by default, although `ctf.einsum(...,out=...)` may be used to specify the output tensor to accumulate ahead of time, which enables specification whether the output should be symmetrized, stored in symmetric packed format and/or stored in sparse format.
+
+## Tensor Operations
+
+Cyclops tensor interface functions are all high-level operations.
+Since the library is designed for parallel execution in a distributed setting, and any given piece of data may not be available locally, (with some exceptions) each operation on a tensor must be done with all MPI processes in the world (MPI communicator) on which the tensor is distributed.
+Operations execute synchronously.
+Unless the sparsity pattern of a sparse Cyclops tensor is changed, a sparse or dense Cyclops tensor is stored in a statically allocated buffer.
+In particular, the member variable `data` will point to the same buffer before and after the execution of a Cyclops operation (but additional data buffers are dynamically allocated during execution).
+
+### Tensor Data Initialization
+
+By default, a Cyclops tensor is initialized to be fully zero, with the buffer allocated in the dense case, and no buffer allocated in the sparse case.
+More generally, the data values are set to the additive identity element of the algebraic structure, or left uninitialized if no additive identity is provided at all.
+The tensor data buffer is padded, so that the local dimension of each tensor mode is chosen to be the closest multiple of the processor grid dimension onto which that mode is mapped.
+Consequently, the dense tensor data buffer size is always the same for all processors.
+
+### Tensor Data Input and Output
+
+Tensor data is generally retrievable from a Cyclops tensor in batches.
+To enable distribution-oblivious data access, any processor may input or query any subset of the tensor elements, specified by their position in the tensor.
+These pairs are stored internally in a array-of-structs format, which each element's position represented by a single 64-bit signed integer, but may be input also in a struct-of-arrays format, or with an array to specify the coordinate of each element's position along each dimension of the tensor.
+Tensors whose overall size exceeds the max value of a 64-bit integer (this includes some publicly available sparse tensor datasets) will not work with Cyclops due to the choice of internal format.
+
+Data stored locally by a processor, may be accessed (without coordinating with other processors) via `get_local_data()/read_local()`.
+Each data element is stored on a unique process (some processes may store no elements).
+A user-defined set of elements may be queried from each processor via `read()` or accumulated to the tensor via `write()` (the sets defined by each process are allowed to have overlap, in which case `write()` will accumulate).
+
+All data of the tensor may be collected on each processor via `get_all_data()/read_all()` or by converting the tensor to a numpy array `ctf.tensor.to_nparray()` in Python.
+
+The most performant way of accessing the data of a dense CTF tensor in C++, is to work with the data pointer directly (via `get_raw_data()`).
+The data available locally may be controlled by manually defining the input distribution of the tensor, via the `Partition/Idx_Partition` constructor interface.
+However, usage of the data pointer must manage the possibility of padding along any given mode of the tensor, which may affect program semantics depending on the number of processors being used.
+When data is queried via `read_local()`, padded elements are not exposed to the user, but a conversion to key-value pair format takes place for a dense tensor.
+
+### Tensor Slicing
+
+### Tensor Transposition and Addition
+
+At C++ level, operations on Cyclops tensors can be defined using the following general template.
+Suppose we start with a program
+
+### Tensor Contraction
+
+### Generalized Tensor Contraction
+
+## Tensor Object Software Hierarchy
+
+The core functionality of tensor operations is implemented as part of the C++ untyped `tensor` class (see `src/tensor/untyped_tensor.h`).
+Datatype and elementwise operator information is stored in the algebraic structure (`algstrct * sr` member variable) of this class (so it is not technically an abstract class).
+Typed algebraic structures, e.g., `Semiring<int>` derive from the `algstrct` class and implement its abstract functions, including optimized batch kernels, such as sparse and dense sequential/threaded matrix-matrix products.
+The typed `Tensor<dtype>` class derives from `tensor` and acts as the main C++ interface to the tensor object, providing more convenient typed interface functions for most tensor subroutines.
+
+At Python-level, the tensor object is a Cython object that stores a pointer to a C++ `tensor` object (which is also associated with a pre-instantiated `Tensor<dtype>` for a few choices of `dtype`) and performs operations by calling appropriate functions on the C++ tensor object.
+Consequently, modulo buffering/conversion of data inputs to tensor functions, the performance and memory usage of Python-level Cyclops routines should match the C++ counterparts.
+The need to pre-instantiate and inability to use lambda functions implies that the more can be done via general routines on the C++ tensor object than will have been exposed at Python-level at any given time.
+If such missing auxiliary tensor functions (e.g., elementwise functions such as `abs()`, `conj()`) are needed and missing at Python-level, please create a request via GitHub issue.
+
+
+## Data Distribution
