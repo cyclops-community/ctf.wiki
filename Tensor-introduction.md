@@ -77,6 +77,7 @@ Consequently, the dense tensor data buffer size is always the same for all proce
 Tensor data is generally retrievable from a Cyclops tensor in batches.
 To enable distribution-oblivious data access, any processor may input or query any subset of the tensor elements, specified by their position in the tensor.
 These pairs are stored internally in a array-of-structs format, which each element's position represented by a single 64-bit signed integer, but may be input also in a struct-of-arrays format, or with an array to specify the coordinate of each element's position along each dimension of the tensor.
+The position of an element is calculated in column-major order in C++ and the reverse order in Python, i.e., if `A` is n-by-n `A[i,j]` (assuming 0-based indexing) is stored in position `i+jn`, while in Python, it is stored in position `j+in`.
 Tensors whose overall size exceeds the max value of a 64-bit integer (this includes some publicly available sparse tensor datasets) will not work with Cyclops due to the choice of internal format.
 
 Data stored locally by a processor, may be accessed (without coordinating with other processors) via `get_local_data()/read_local()`.
@@ -149,12 +150,15 @@ The order of contractions is defined by exhaustive search over a sliding window 
 The time to execute each contraction is estimated at this point using a coarse model that takes int account tensor size and an estimate of total flops.
 Intermediate tensors will be defined is sparse if the contracted operands are sparse and the output is predicted to have sufficiently low density (estimates are computed under the assumption that nonzeros are distributed uniformly at random).
 
-Cyclops also supports specialized kernels for some multi-tensor contraction routines.
+Cyclops also supports specialized (all-at-once contraction) kernels for some multi-tensor contraction routines.
 The extent of this functionality is under active development.
 Current support includes the matricized tensor times Khatri-Rao product (MTTKRP) and tensor times tensor product (TTTP) routines, which perform
 ```
 w_{ir} = sum_{j,k} t_{ijk}*u_{jr}*v_{kr};       # MTTKRP for order 3 tensor
+w = ctf.einsum("ijk,jr,kr->ir",T,U,V)           # MTTKRP via pairwise contraction
+ctf.MTTKRP(T,[W,U,V])                           # All-at-once MTTKRP
 z_{ijk} = sum_{r} t_{ijk}*u_{ir}*v_{jr}*w_{kr}; # TTTP for order 3 tensor
+Z = ctf.TTTP(T,[U,V,W])
 ```
 These kernels, which arise in computing tensor decomposition in completion with the CP model, are much more efficient than binary contraction when the tensor `T` is sparse.
 
