@@ -53,7 +53,7 @@ Semiring<float> max_semiring(0.,  [](float a, float b){ return std::max(a,b); },
 Vector<float> T(n,max_semiring); # vector with elementwise addition defined by max operation and elementwise multiplication defined by the standard product
 Tensor<> T(4,{m,m,n,n},{AS,NS,AS,NS}); # order 4 tensor with two 2-index anti symmetries, t_{ijkl} = -t_{jikl} = -t_{ijlk} = t_{jilk}
 Partition processor_grid(3,{3,4,5});
-Tensor<> T(4,lens,"ijkl",processor_grid["jmi"]); # order 4 tensor distributed as described in example above; the tensor modes are labeled i,j,k,l and the processors are arranged in a three dimension grid (3x4x5) with labels j,m,i. CTF maps the tensor modes to their corresponding physical grid labels i.e., tensor mode j is mapped to p_j (3), i to p_i (5), and p_m (4) remains unmapped.
+Tensor<> T(4,lens,"ijkl",processor_grid["jmi"]); # order 4 tensor distributed on a 3D processor grid, so that processor [p_j,0,p_i] owns T[i',j',k,l] if i and j are equal to i' and j' modulus the processor dimension lengths.
 ```
 In the C++ interface, for operations such as summation and contraction of tensors, the output tensor needs to be defined before the operation.
 On the other hand, the Python interface functions often create the output tensor object (e.g., `ctf.einsum` does this by default, although `ctf.einsum(...,out=...)` may be used to specify the output tensor to accumulate ahead of time, which enables specification whether the output should be symmetrized, stored in symmetric packed format and/or stored in sparse format.
